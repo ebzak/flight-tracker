@@ -36,5 +36,43 @@
       "MAN": [],
       "LON": []
     }
+  },
+  {
+    "checked_at_utc": "2026-12-27T14:09:47.718017+00:00",
+    "config": {
+      "schema_version": "1.0",
+      "origin": "RUH",
+      "destinations": [
+        "MAN",
+        "LON"
+      ],
+      "preferred_destination": "MAN",
+      "outbound_date": "2027-03-04",
+      "outbound_time_window": {
+        "earliest": "18:00",
+        "latest": "23:59",
+        "timezone": "Asia/Riyadh"
+      },
+      "return_date": "2027-03-27",
+      "passengers": {
+        "adults": 2,
+        "children": 0,
+        "infants": 0
+      },
+      "cabin": "ECONOMY",
+      "baggage_required": {
+        "checked_bag_per_adult": 1,
+        "carry_on_per_adult": 1
+      },
+      "max_stops": 1,
+      "max_layover_minutes": 180,
+      "currency": "SAR",
+      "tracking_frequency": "daily",
+      "notes": "Compare total payable fare including checked baggage for 2 adults. Note no direct RUH->MAN scheduled flights; compare 1-stop RUH->MAN (<=3h layover) vs direct RUH->LHR + rail."
+    },
+    "results": {
+      "MAN": [],
+      "LON": []
+    }
   }
 ]
