@@ -1,4 +1,4 @@
-name: Daily Flight Price Tracker
+name: .github/workflows/daily_tracker.yml
 
 on:
   schedule:
