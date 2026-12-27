@@ -1,51 +1,44 @@
-name: Daily Flight Tracker
+name: Daily Flight Price Tracker
 
 on:
   schedule:
-    - cron: "0 6 * * *"
-  workflow_dispatch:
+    - cron: '0 6 * * *' # Runs daily at 09:00 AST (Riyadh)
+  workflow_dispatch:     # Allows manual trigger from the Actions tab
 
 permissions:
   contents: write
 
 jobs:
-  scrape:
+  track-flights:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: '3.11'
 
       - name: Install dependencies
         run: |
-          pip install playwright beautifulsoup4
-          playwright install chromium
-          playwright install-deps chromium
+          python -m pip install --upgrade pip
+          pip install requests fast-flights
 
-      - name: Sync latest history before scraping
+      - name: Run daily flight scraper
+        env:
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }} # Optional if using SerpApi
+        run: python daily_flight_scraper.py
+
+      - name: Commit updated price history
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git pull --rebase origin main
-
-      - name: Run daily scraper
-        run: python daily_flight_scraper.py
-
-      - name: Save updated price history
-        run: |
           git add ruh_man_lon_price_history.json
           if git diff --staged --quiet; then
-            echo "No price history changes to commit."
-            exit 0
-          fi
-          git commit -m "Update daily flight price snapshot"
-          git pull --rebase origin main
-          git push origin main
+            echo "No new price changes to commit."
+          else
+            git commit -m "Update daily flight price snapshot"
+            git push
+          
