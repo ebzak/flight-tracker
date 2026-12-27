@@ -107,14 +107,15 @@
     <!-- Daily Price Log Tracker -->
     <div class="section">
       <div class="section-header">
-        <h2>2. Daily Price Tracker (LocalStorage + JSON Export/Import)</h2>
+        <h2>2. Daily Price Tracker (browser log + automated JSON history)</h2>
         <div style="display:flex; gap:8px;">
+          <a class="btn btn-secondary" href="ruh_man_lon_price_history.json" target="_blank" rel="noopener noreferrer">Open Automated History</a>
           <button class="btn btn-secondary" onclick="exportJSON()">Export JSON</button>
           <button class="btn btn-secondary" onclick="clearLogs()">Clear All</button>
         </div>
       </div>
       <p style="font-size:0.83rem; color:var(--muted); margin-bottom:12px;">
-        Log daily fares manually or have your AI agent/Python scraper inject rows into the JSON structure below. Only log fares for <strong>2 Adults total (including checked + cabin baggage)</strong>.
+        Automated Skyscanner fare checks run daily and are saved in <code>ruh_man_lon_price_history.json</code> in this folder. Open Automated History to view the dated snapshots. Manual entries below are saved in this browser only. Automated fares are displayed search prices; verify baggage and final checkout totals before booking.
       </p>
       <form id="priceForm" onsubmit="addEntry(event)">
         <div class="form-row">
@@ -154,9 +155,9 @@
 
     <!-- Machine-readable JSON Schema & Python Scraper Starter -->
     <div class="section">
-      <h2>3. AI Agent Handoff Spec & Free Daily Scraper Blueprint</h2>
+      <h2>3. Automatic Daily Search</h2>
       <p style="font-size:0.83rem; color:var(--muted); margin-bottom:10px;">
-        Other AI agents can parse the embedded <code>&lt;script type="application/json" id="flight-tracker-config"&gt;</code> block directly from this HTML file to run daily headless scraping or API checks.
+        GitHub Actions runs <code>daily_flight_scraper.py</code> once per day and commits each snapshot to the local JSON history. Use the workflow's manual run button to check immediately.
       </p>
       <pre id="scraperCode"></pre>
     </div>
@@ -331,24 +332,15 @@
     switchDest('MAN', document.querySelector('.tab-btn'));
     renderLogs();
 
-    document.getElementById('scraperCode').textContent = `# Free Daily Scraper Blueprint (Python + Playwright)
-# Run daily via Windows Task Scheduler or GitHub Actions (free tier)
-# 1. pip install playwright && playwright install chromium
-# 2. Reads #flight-tracker-config JSON directly from this HTML file
+    document.getElementById('scraperCode').textContent = `Scheduled workflow: .github/workflows/daily_tracker.yml
+Script: daily_flight_scraper.py
+Local history: ruh_man_lon_price_history.json
 
-import json, re
-from pathlib import Path
-from bs4 import BeautifulSoup
-from playwright.sync_api import sync_playwright
-
-html = Path("flight_tracker_ruh_uk.html").read_text(encoding="utf-8")
-soup = BeautifulSoup(html, "html.parser")
-cfg = json.loads(soup.find("script", id="flight-tracker-config").string)
-
-print(f"Tracking {cfg['origin']} -> {cfg['destinations']} | {cfg['outbound_date']} to {cfg['return_date']}")
-# Use Playwright to load Google Flights / Skyscanner / Wego URLs,
-# filter evening departures (>=18:00), max_layover_minutes <= 180,
-# and append lowest checked-baggage-inclusive SAR fare for 2 adults to price_history.json.`;
+Run manually: python daily_flight_scraper.py
+The script reads route and trip settings from the embedded tracker config,
+searches Skyscanner for each destination, and records visible SAR fares.
+Each daily entry includes its timestamp, source URL, and whether fares were
+found. Prices are search results and baggage inclusion is not verified.`;
   </script>
 </body>
 </html>
