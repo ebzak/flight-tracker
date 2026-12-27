@@ -1,14 +1,28 @@
 import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
-from bs4 import BeautifulSoup
-from playwright.sync_api import sync_playwright
 
 HTML_FILE = Path("flight_tracker_ruh_uk.html")
 HISTORY_FILE = Path("ruh_man_lon_price_history.json")
+PRICE_PATTERN = re.compile(
+    r"(?P<currency>SAR|USD|GBP|EUR|﷼|£|€|\$)\s*"
+    r"(?P<amount>\d[\d,]*(?:\.\d{1,2})?)"
+    r"|(?P<amount_after>\d[\d,]*(?:\.\d{1,2})?)\s*"
+    r"(?P<currency_after>SAR|USD|GBP|EUR|﷼|£|€|\$)",
+    re.IGNORECASE,
+)
+CURRENCY_CODES = {
+    "﷼": "SAR",
+    "£": "GBP",
+    "€": "EUR",
+    "$": "USD",
+}
 
 
 def load_config(html_path: Path) -> dict:
+    from bs4 import BeautifulSoup
+
     soup = BeautifulSoup(html_path.read_text(encoding="utf-8"), "html.parser")
     cfg_tag = soup.find("script", id="flight-tracker-config")
     if not cfg_tag or not cfg_tag.string:
@@ -33,9 +47,38 @@ def build_urls(cfg: dict) -> dict[str, str]:
     return urls
 
 
-def scrape_page_prices(url: str, timeout_ms: int = 25000) -> list[dict]:
-    """Loads search page in headless Chromium and extracts visible prices & time/stop hints."""
-    findings = []
+def extract_prices(lines: list[str], url: str, expected_currency: str) -> list[dict]:
+    """Extract unique displayed fares from visible search-result text."""
+    fares = []
+    seen = set()
+    for line in lines:
+        for match in PRICE_PATTERN.finditer(line):
+            currency = match.group("currency") or match.group("currency_after")
+            amount_text = match.group("amount") or match.group("amount_after")
+            currency = CURRENCY_CODES.get(currency, currency.upper())
+            if currency != expected_currency.upper():
+                continue
+            amount = float(amount_text.replace(",", ""))
+            key = (amount, line)
+            if key in seen:
+                continue
+            seen.add(key)
+            fares.append({
+                "price": amount,
+                "currency": currency,
+                "raw_line": line[:240],
+                "source": "Skyscanner",
+                "url": url,
+            })
+    return fares
+
+
+def scrape_page_prices(
+    url: str, expected_currency: str = "SAR", timeout_ms: int = 25000
+) -> list[dict]:
+    """Load a search page and return the visible fares in the configured currency."""
+    from playwright.sync_api import sync_playwright
+
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         context = browser.new_context(
@@ -49,17 +92,15 @@ def scrape_page_prices(url: str, timeout_ms: int = 25000) -> list[dict]:
         page = context.new_page()
         try:
             page.goto(url, wait_until="domcontentloaded", timeout=timeout_ms)
-            page.wait_for_timeout(7000)
+            page.wait_for_timeout(10000)
             body_text = page.inner_text("body")
             lines = [line.strip() for line in body_text.splitlines() if line.strip()]
-            for line in lines:
-                if any(curr in line for curr in ["SAR", "£", "$", "﷼"]):
-                    findings.append({"raw_line": line[:180], "url": url})
+            fares = extract_prices(lines, url, expected_currency)
+            return fares
         except Exception as exc:
-            findings.append({"error": str(exc), "url": url})
+            return [{"error": str(exc), "url": url}]
         finally:
             browser.close()
-    return findings
 
 
 def main() -> None:
@@ -75,14 +116,20 @@ def main() -> None:
 
     for dest, url in urls.items():
         print(f"Checking {dest}: {url}")
-        report["results"][dest] = scrape_page_prices(url)
+        fares = scrape_page_prices(url, cfg["currency"])
+        report["results"][dest] = {
+            "status": "prices_found" if any("price" in fare for fare in fares) else (
+                "error" if any("error" in fare for fare in fares) else "no_prices_found"
+            ),
+            "currency": cfg["currency"],
+            "fares": fares,
+        }
+        fare_count = sum("price" in fare for fare in fares)
+        print(f"  {fare_count} {cfg['currency']} fare(s) found")
 
     history = []
     if HISTORY_FILE.exists():
-        try:
-            history = json.loads(HISTORY_FILE.read_text(encoding="utf-8"))
-        except Exception:
-            history = []
+        history = json.loads(HISTORY_FILE.read_text(encoding="utf-8"))
 
     history.append(report)
     HISTORY_FILE.write_text(json.dumps(history, indent=2, ensure_ascii=False), encoding="utf-8")
