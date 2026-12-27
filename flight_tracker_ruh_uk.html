@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RUH → MAN / LON Flight Search & Daily Price Tracker</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-hover: #263349;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 24px; line-height: 1.5; }
+    .container { max-width: 1120px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+    h1 { font-size: 1.5rem; font-weight: 700; color: var(--text); }
+    .subtitle { font-size: 0.9rem; color: var(--muted); margin-top: 4px; }
+    .badge { display: inline-block; background: rgba(56, 189, 248, 0.15); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 999px; padding: 4px 12px; font-size: 0.8rem; font-weight: 600; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 24px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .card h3 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 6px; }
+    .card .val { font-size: 1.15rem; font-weight: 600; }
+    .card .note { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+    .section { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 24px; }
+    .section-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .section h2 { font-size: 1.1rem; font-weight: 600; }
+    .tabs { display: flex; gap: 8px; }
+    .tab-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 6px 14px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; font-weight: 600; }
+    .tab-btn.active { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
+    .links-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+    .engine-card { background: rgba(15, 23, 42, 0.55); border: 1px solid var(--border); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+    .engine-card strong { font-size: 0.95rem; }
+    .engine-card p { font-size: 0.8rem; color: var(--muted); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: var(--accent-dark); color: #fff; text-decoration: none; padding: 8px 12px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; border: none; cursor: pointer; transition: 0.15s; }
+    .btn:hover { background: var(--accent); color: #0f172a; }
+    .btn-secondary { background: #334155; color: #f8fafc; }
+    .btn-secondary:hover { background: #475569; color: #fff; }
+    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    input, select, textarea { width: 100%; background: #0f172a; border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 8px 10px; font-size: 0.85rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; }
+    .pill-ok { color: var(--green); font-weight: 600; }
+    .pill-warn { color: var(--amber); font-weight: 600; }
+    pre { background: #0b1120; border: 1px solid var(--border); border-radius: 8px; padding: 14px; overflow-x: auto; font-size: 0.8rem; color: #cbd5e1; }
+    .notice { background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 8px; padding: 12px 14px; font-size: 0.83rem; color: #fde68a; margin-bottom: 20px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Riyadh (RUH) → Manchester (MAN) / London (LON) Flight Tracker</h1>
+        <p class="subtitle">Evening departure Thu, 4 Mar 2027 • Return Sat, 27 Mar 2027 • 2 Adults (Checked + Hand Carry) • Max 3h layover</p>
+      </div>
+      <span class="badge">AI-Agent Handoff Ready</span>
+    </header>
+
+    <div class="notice">
+      <strong>Route & Reality Note:</strong> There are currently no regular scheduled non-stop flights from Riyadh (RUH) to Manchester (MAN)—direct flights exist from Riyadh to London (LHR) on Saudia, British Airways, and Virgin Atlantic (~7 hrs). For Manchester, you will need a 1-stop connection (≤ 3h layover filter included below) or fly direct to London and compare total cost including checked luggage and UK train transfer.
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h3>Outbound & Return</h3>
+        <div class="val">4 Mar – 27 Mar 2027</div>
+        <div class="note">Outbound: Evening (18:00–23:59)</div>
+      </div>
+      <div class="card">
+        <h3>Passengers & Baggage</h3>
+        <div class="val">2 Adults • Economy</div>
+        <div class="note">Checked Bag + Cabin Bag included</div>
+      </div>
+      <div class="card">
+        <h3>Connection Rule</h3>
+        <div class="val">Direct or ≤ 3h Layover</div>
+        <div class="note">Prefer MAN, compare vs LON</div>
+      </div>
+      <div class="card">
+        <h3>Best Logged Price (SAR)</h3>
+        <div class="val" id="bestPriceDisplay">—</div>
+        <div class="note" id="bestPriceMeta">No snapshots logged yet</div>
+      </div>
+    </div>
+
+    <!-- Pre-filtered Search Engine Launcher -->
+    <div class="section">
+      <div class="section-header">
+        <h2>1. Reliable Free Flight Search Engines (Pre-Filtered Links)</h2>
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchDest('MAN', this)">Manchester (MAN)</button>
+          <button class="tab-btn" onclick="switchDest('LON', this)">London (LON / LHR)</button>
+        </div>
+      </div>
+      <div id="linksContainer" class="links-grid"></div>
+    </div>
+
+    <!-- Daily Price Log Tracker -->
+    <div class="section">
+      <div class="section-header">
+        <h2>2. Daily Price Tracker (LocalStorage + JSON Export/Import)</h2>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-secondary" onclick="exportJSON()">Export JSON</button>
+          <button class="btn btn-secondary" onclick="clearLogs()">Clear All</button>
+        </div>
+      </div>
+      <p style="font-size:0.83rem; color:var(--muted); margin-bottom:12px;">
+        Log daily fares manually or have your AI agent/Python scraper inject rows into the JSON structure below. Only log fares for <strong>2 Adults total (including checked + cabin baggage)</strong>.
+      </p>
+      <form id="priceForm" onsubmit="addEntry(event)">
+        <div class="form-row">
+          <input type="date" id="logDate" required />
+          <select id="logDest">
+            <option value="MAN">Manchester (MAN)</option>
+            <option value="LHR">London (LHR)</option>
+            <option value="LON">London (Any)</option>
+          </select>
+          <input type="text" id="logAirline" placeholder="Airline (e.g. Saudia, Qatar)" required />
+          <input type="text" id="logDepTime" placeholder="Outbound Time (e.g. 20:15)" required />
+          <select id="logStops">
+            <option value="0">Direct (0 stops)</option>
+            <option value="1">1 stop (≤ 3h layover)</option>
+          </select>
+          <input type="number" id="logPrice" placeholder="Total SAR (2 Adults + Bags)" required />
+          <input type="text" id="logSource" placeholder="Source (e.g. Skyscanner)" required />
+        </div>
+        <button type="submit" class="btn">Add Daily Price Snapshot</button>
+      </form>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Dest</th>
+            <th>Airline</th>
+            <th>Dep</th>
+            <th>Stops</th>
+            <th>Total (2 Adults, SAR)</th>
+            <th>Source</th>
+          </tr>
+        </thead>
+        <tbody id="logTableBody"></tbody>
+      </table>
+    </div>
+
+    <!-- Machine-readable JSON Schema & Python Scraper Starter -->
+    <div class="section">
+      <h2>3. AI Agent Handoff Spec & Free Daily Scraper Blueprint</h2>
+      <p style="font-size:0.83rem; color:var(--muted); margin-bottom:10px;">
+        Other AI agents can parse the embedded <code>&lt;script type="application/json" id="flight-tracker-config"&gt;</code> block directly from this HTML file to run daily headless scraping or API checks.
+      </p>
+      <pre id="scraperCode"></pre>
+    </div>
+  </div>
+
+  <!-- Machine-Readable Configuration for AI Agents -->
+  <script type="application/json" id="flight-tracker-config">
+  {
+    "schema_version": "1.0",
+    "origin": "RUH",
+    "destinations": ["MAN", "LON"],
+    "preferred_destination": "MAN",
+    "outbound_date": "2027-03-04",
+    "outbound_time_window": { "earliest": "18:00", "latest": "23:59", "timezone": "Asia/Riyadh" },
+    "return_date": "2027-03-27",
+    "passengers": { "adults": 2, "children": 0, "infants": 0 },
+    "cabin": "ECONOMY",
+    "baggage_required": { "checked_bag_per_adult": 1, "carry_on_per_adult": 1 },
+    "max_stops": 1,
+    "max_layover_minutes": 180,
+    "currency": "SAR",
+    "tracking_frequency": "daily",
+    "notes": "Compare total payable fare including checked baggage for 2 adults. Note no direct RUH->MAN scheduled flights; compare 1-stop RUH->MAN (<=3h layover) vs direct RUH->LHR + rail."
+  }
+  </script>
+
+  <script>
+    const engines = {
+      MAN: [
+        {
+          name: "Google Flights",
+          desc: "Fastest calendar & price tracking alerts. Filter outbound departure to evening and layover ≤ 3h manually.",
+          url: "https://www.google.com/travel/flights?q=Flights%20to%20MAN%20from%20RUH%20on%202027-03-04%20through%202027-03-27%202%20adults"
+        },
+        {
+          name: "Skyscanner (Saudi Arabia)",
+          desc: "Compares OTAs and airlines in SAR. Supports max stops and departure time sliders.",
+          url: "https://www.skyscanner.com.sa/transport/flights/ruh/man/270304/270327/?adults=2&cabinclass=economy&rtn=1"
+        },
+        {
+          name: "Kayak",
+          desc: "Strong layover duration filter (≤ 3h) and baggage fee estimator.",
+          url: "https://www.kayak.ae/flights/RUH-MAN/2027-03-04/2027-03-27/2adults"
+        },
+        {
+          name: "Momondo",
+          desc: "Great for surfacing smaller reliable OTAs and cheapest combined itineraries.",
+          url: "https://www.momondo.com/flight-search/RUH-MAN/2027-03-04/2027-03-27/2adults"
+        },
+        {
+          name: "Wego (Middle East Focus)",
+          desc: "Strong coverage of Gulf carriers (Saudia, Qatar, Etihad, Emirates, Gulf Air) in SAR.",
+          url: "https://sa.wego.com/en/flights/searches/cRUH-cMAN-2027-03-04:cMAN-cRUH-2027-03-27/economy/2a:0c:0i"
+        },
+        {
+          name: "Almosafer / Direct Airlines",
+          desc: "Cross-check checked baggage inclusions directly on Saudia, Qatar Airways, Etihad, or Turkish Airlines.",
+          url: "https://www.almosafer.com/en/flights/RUH-MAN/2027-03-04/2027-03-27/Economy/2Adult"
+        }
+      ],
+      LON: [
+        {
+          name: "Google Flights (London)",
+          desc: "Shows direct flights on Saudia, British Airways, and Virgin Atlantic (~7 hrs) plus 1-stop options.",
+          url: "https://www.google.com/travel/flights?q=Flights%20to%20LON%20from%20RUH%20on%202027-03-04%20through%202027-03-27%202%20adults"
+        },
+        {
+          name: "Skyscanner (London)",
+          desc: "Compare Heathrow (LHR) direct vs Gatwick/Stansted 1-stop fares in SAR.",
+          url: "https://www.skyscanner.com.sa/transport/flights/ruh/lond/270304/270327/?adults=2&cabinclass=economy&rtn=1"
+        },
+        {
+          name: "Kayak (London)",
+          desc: "Filter strictly by checked bag included + evening departure 18:00–23:59.",
+          url: "https://www.kayak.ae/flights/RUH-LON/2027-03-04/2027-03-27/2adults"
+        },
+        {
+          name: "Momondo (London)",
+          desc: "Check price trends and bag-inclusive fare bundles across OTAs.",
+          url: "https://www.momondo.com/flight-search/RUH-LON/2027-03-04/2027-03-27/2adults"
+        },
+        {
+          name: "Wego (London)",
+          desc: "Compares regional Saudi/GCC OTAs and airlines in SAR.",
+          url: "https://sa.wego.com/en/flights/searches/cRUH-cLON-2027-03-04:cLON-cRUH-2027-03-27/economy/2a:0c:0i"
+        },
+        {
+          name: "Almosafer (London)",
+          desc: "Reliable local payment & Arabic/English support for Saudia/BA bookings.",
+          url: "https://www.almosafer.com/en/flights/RUH-LON/2027-03-04/2027-03-27/Economy/2Adult"
+        }
+      ]
+    };
+
+    function switchDest(dest, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      const container = document.getElementById('linksContainer');
+      container.innerHTML = engines[dest].map(e => `
+        <div class="engine-card">
+          <div>
+            <strong>${e.name}</strong>
+            <p>${e.desc}</p>
+          </div>
+          <a href="${e.url}" target="_blank" rel="noopener noreferrer" class="btn">Open ${dest} Search ↗</a>
+        </div>
+      `).join('');
+    }
+
+    const STORAGE_KEY = 'ruh_uk_flight_logs_v1';
+    function getLogs() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
+      catch { return []; }
+    }
+    function saveLogs(logs) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(logs));
+      renderLogs();
+    }
+    function addEntry(ev) {
+      ev.preventDefault();
+      const logs = getLogs();
+      logs.unshift({
+        date: document.getElementById('logDate').value,
+        dest: document.getElementById('logDest').value,
+        airline: document.getElementById('logAirline').value.trim(),
+        depTime: document.getElementById('logDepTime').value.trim(),
+        stops: document.getElementById('logStops').value,
+        price: Number(document.getElementById('logPrice').value),
+        source: document.getElementById('logSource').value.trim()
+      });
+      saveLogs(logs);
+      ev.target.reset();
+      document.getElementById('logDate').valueAsDate = new Date();
+    }
+    function renderLogs() {
+      const logs = getLogs();
+      const tbody = document.getElementById('logTableBody');
+      if (!logs.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted); text-align:center;">No price snapshots recorded yet. Add your first daily check above.</td></tr>';
+        document.getElementById('bestPriceDisplay').textContent = '—';
+        document.getElementById('bestPriceMeta').textContent = 'No snapshots logged yet';
+        return;
+      }
+      const best = [...logs].sort((a, b) => a.price - b.price)[0];
+      document.getElementById('bestPriceDisplay').textContent = `SAR ${best.price.toLocaleString()}`;
+      document.getElementById('bestPriceMeta').textContent = `${best.dest} • ${best.airline} (${best.source})`;
+      tbody.innerHTML = logs.map(r => `
+        <tr>
+          <td>${r.date}</td>
+          <td><strong>${r.dest}</strong></td>
+          <td>${r.airline}</td>
+          <td>${r.depTime}</td>
+          <td><span class="${r.stops === '0' ? 'pill-ok' : 'pill-warn'}">${r.stops === '0' ? 'Direct' : '1 Stop (≤3h)'}</span></td>
+          <td><strong>SAR ${r.price.toLocaleString()}</strong></td>
+          <td>${r.source}</td>
+        </tr>
+      `).join('');
+    }
+    function exportJSON() {
+      const data = JSON.stringify(getLogs(), null, 2);
+      const blob = new Blob([data], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'ruh_man_lon_price_history.json';
+      a.click();
+    }
+    function clearLogs() {
+      if (confirm('Clear all saved price snapshots?')) saveLogs([]);
+    }
+
+    document.getElementById('logDate').valueAsDate = new Date();
+    switchDest('MAN', document.querySelector('.tab-btn'));
+    renderLogs();
+
+    document.getElementById('scraperCode').textContent = `# Free Daily Scraper Blueprint (Python + Playwright)
+# Run daily via Windows Task Scheduler or GitHub Actions (free tier)
+# 1. pip install playwright && playwright install chromium
+# 2. Reads #flight-tracker-config JSON directly from this HTML file
+
+import json, re
+from pathlib import Path
+from bs4 import BeautifulSoup
+from playwright.sync_api import sync_playwright
+
+html = Path("flight_tracker_ruh_uk.html").read_text(encoding="utf-8")
+soup = BeautifulSoup(html, "html.parser")
+cfg = json.loads(soup.find("script", id="flight-tracker-config").string)
+
+print(f"Tracking {cfg['origin']} -> {cfg['destinations']} | {cfg['outbound_date']} to {cfg['return_date']}")
+# Use Playwright to load Google Flights / Skyscanner / Wego URLs,
+# filter evening departures (>=18:00), max_layover_minutes <= 180,
+# and append lowest checked-baggage-inclusive SAR fare for 2 adults to price_history.json.`;
+  </script>
+</body>
+</html>
