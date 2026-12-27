@@ -1,19 +1,7 @@
-name: Daily Flight Price Tracker
-
-on:
-  schedule:
-    - cron: '0 6 * * *'  # Runs daily at 06:00 UTC (09:00 Riyadh time)
-  workflow_dispatch:     # Lets you click "Run workflow" manually to test
-
-permissions:
-  contents: write
-
-jobs:
-  track-flights:
-    runs-on: ubuntu-latest
-    steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -26,13 +14,17 @@ jobs:
           playwright install chromium
           playwright install-deps chromium
 
+      - name: Sync latest history before scraping
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin main
+
       - name: Run daily scraper
         run: python daily_flight_scraper.py
 
       - name: Save updated price history
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add ruh_man_lon_price_history.json
           if git diff --staged --quiet; then
             echo "No price history changes to commit."
