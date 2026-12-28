@@ -93,6 +93,8 @@ def scrape_page_prices(
             page.goto(url, wait_until="domcontentloaded", timeout=timeout_ms)
             page.wait_for_timeout(10000)
             body_text = page.inner_text("body")
+           
+            
             print("DEBUG:", body_text[:300].replace("\n", " "))
             lines = [line.strip() for line in body_text.splitlines() if line.strip()]
             fares = extract_prices(lines, url, expected_currency)
