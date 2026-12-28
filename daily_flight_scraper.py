@@ -2,8 +2,7 @@ import json
 import re
 from datetime import datetime, timezone
 from pathlib import Path
-
-HTML_FILE = Path("flight_tracker_ruh_uk.html")
+HTML_FILE = Path("index.html")
 HISTORY_FILE = Path("ruh_man_lon_price_history.json")
 PRICE_PATTERN = re.compile(
     r"(?P<currency>SAR|USD|GBP|EUR|﷼|£|€|\$)\s*"
